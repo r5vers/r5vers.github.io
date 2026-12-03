@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>for ilayda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#cap{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;font:400 11px "JetBrains Mono",monospace;letter-spacing:.34em;color:rgba(255,224,236,.46);opacity:0;transition:opacity 3s ease;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Kodla çizilmiş bir gül ve farklı dillerde seni seviyorum yazılarından bir kalp"></canvas>
+<div id="cap">for ilayda</div>
+<script>
+{
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),cap=document.getElementById('cap');
+const PI=Math.PI,TAU=PI*2,{sin,cos,sqrt,abs,pow,exp,min,max,floor,round,hypot,atan2}=Math;
+const cl=v=>v<0?0:v>1?1:v,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v);};
+const eIO=v=>{v=cl(v);return v<.5?4*v*v*v:1-pow(-2*v+2,3)/2;},eOut=v=>{v=cl(v);return 1-pow(1-v,3);};
+const hsh=(a,b)=>{let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+const p32=d=>{d=d>0?d:0;d*=d;d*=d;d*=d;d*=d;return d*d;};
+
+/* words for the heart */
+const WORDS=["je t'aime","te amo","ti amo","ich liebe dich","eu te amo","ik hou van jou","я тебя люблю","kocham cię","miluji tě","szeretlek","te iubesc","σ' αγαπώ","jag älskar dig","jeg elsker deg","minä rakastan sinua","ég elska þig","aš tave myliu","es tevi mīlu","ma armastan sind","maite zaitut","t'estimo","mi amas vin","volim te","обичам те","ljubim te","të dua","mən səni sevirəm","men seni sevaman","mahal kita","aku cinta kamu","nakupenda","anh yêu em","ngiyakuthanda","rwy'n dy garu di","tá grá agam duit","ek het jou lief","mwen renmen ou","te quiero","inħobbok"];
+let STR='',SHL=[];{const add=(w,h)=>{for(const c of w+' · '){STR+=c;SHL.push(h&&c!==' '&&c!=='·');}};WORDS.forEach((w,i)=>{if(i%5===0)add('seni seviyorum',1);add(w,0);});}
+
+/* glyph atlas */
+let GLY='';for(let c=33;c<127;c++)GLY+=String.fromCharCode(c);GLY+='·';
+const GIX=new Uint16Array(65536);for(let i=0;i<GLY.length;i++)GIX[GLY.charCodeAt(i)]=i+1;const G=s=>GIX[s.charCodeAt(0)];
+const RAMP=[...'.,:;+*o#%@'].map(G),gR=l=>RAMP[l<=0?0:l>=1?9:(l*9.99)|0];
+const EH=G('_'),EV=G('|'),ES=G('/'),EB=G('\\'),DUST=[G('.'),G('·'),G('*'),G(':')],AT=G('@'),MD=G('·');
+const dirG=(dx,dy)=>{let a=atan2(dy,dx);if(a<0)a+=PI;return a<.3927||a>2.7489?EH:a<1.1781?EB:a<1.9635?EV:ES;};
+
+/* rose surface mesh */
+const RMESH=[{nx:26,nt:420},{nx:14,nt:210}],RC=new Map(),RQ=[0,0,0],RQ1=[0,0,0],RQ2=[0,0,0];let rcT=0;
+function roseP(x1,th,o,q){const phi=1.5707963*exp(-th/25.132741)*o,sp=sin(phi),cp=cos(phi);let m=(3.6*th)%TAU;if(m<0)m+=TAU;const qq=1-m/PI,t=1.25*qq*qq-.25,X=1-.5*t*t,y1=1.27689*x1-1,yv=1.95653*x1*x1*y1*y1*sp,r=X*(x1*sp+yv*cp),h=X*(x1*cp-yv*sp);q[0]=r*sin(th);q[1]=h;q[2]=r*cos(th);}
+function roseMesh(lod,lv){const key=lod*1000+lv;let e=RC.get(key);if(e){e.t=++rcT;return e;}
+ if(RC.size>=18){let ok=-1,ot=Infinity;for(const [k,v] of RC)if(v.t<ot){ot=v.t;ok=k;}RC.delete(ok);}
+ const nx=RMESH[lod].nx,nt=RMESH[lod].nt,o=lv/80,P=new Float32Array(nx*nt*7);
+ for(let ix=0;ix<nx;ix++){const x1=.03+.97*ix/(nx-1);for(let it=0;it<nt;it++){const th=-2*PI+17*PI*it/(nt-1);roseP(x1,th,o,RQ);const d1=x1>.997?-.002:.002;roseP(x1+d1,th,o,RQ1);roseP(x1,th+.002,o,RQ2);
+  let ax=RQ1[0]-RQ[0],ay=RQ1[1]-RQ[1],az=RQ1[2]-RQ[2];if(d1<0){ax=-ax;ay=-ay;az=-az;}const bx=RQ2[0]-RQ[0],by=RQ2[1]-RQ[1],bz=RQ2[2]-RQ[2];
+  let nx_=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const nl=hypot(nx_,ny,nz);if(nl>1e-12){nx_/=nl;ny/=nl;nz/=nl;}else{nx_=0;ny=1;nz=0;}
+  const j=(ix*nt+it)*7;P[j]=RQ[0];P[j+1]=RQ[1];P[j+2]=RQ[2];P[j+3]=nx_;P[j+4]=ny;P[j+5]=nz;P[j+6]=x1;}}
+ e={P,nx,nt,t:++rcT};RC.set(key,e);return e;}
+
+/* grid, rasteriser, renderer */
+let W=1,H=1,DPR=1,PORT=false,U=1,CW=5,CH=8,iCW=1,iCH=1,cwd=6,chd=10,C=1,R=1,N=1,TW=10;
+let GI=new Uint16Array(1),GZ=new Float32Array(1),GID=new Uint8Array(1),COL=new Uint8ClampedArray(4),DN=new Float32Array(1),EK=new Int32Array(1),EG=new Uint16Array(1),EF=new Float32Array(1),SK=new Int32Array(1),img=null;
+const mk=()=>document.createElement('canvas'),mc=mk(),glc=mk(),b1=mk(),b2=mk(),atlas=mk();
+const mctx=mc.getContext('2d'),gctx=glc.getContext('2d'),b1x=b1.getContext('2d'),b2x=b2.getContext('2d'),atx=atlas.getContext('2d');
+const MV=12000,VX=new Float32Array(MV),VY=new Float32Array(MV),VZ=new Float32Array(MV),VL=new Float32Array(MV),VR=new Float32Array(MV),VG=new Float32Array(MV),VB=new Float32Array(MV);
+let ALPHA=1;
+function plot(x,y,z,gi,r,g,b,id){if(x<0||y<0)return;const cx=(x*iCW)|0,cy=(y*iCH)|0;if(cx>=C||cy>=R)return;const k=cy*C+cx;if(z<GZ[k])return;GZ[k]=z;GI[k]=gi;GID[k]=id;const j=k<<2;COL[j]=r;COL[j+1]=g;COL[j+2]=b;COL[j+3]=ALPHA*255;}
+function tri(a,b,c){const x0=VX[a],y0=VY[a],x1=VX[b],y1=VY[b],x2=VX[c],y2=VY[c];
+ const mnx=min(x0,x1,x2),mxx=max(x0,x1,x2),mny=min(y0,y1,y2),mxy=max(y0,y1,y2),cx0=Math.ceil(mnx*iCW-.5),cx1=floor(mxx*iCW-.5),cy0=Math.ceil(mny*iCH-.5),cy1=floor(mxy*iCH-.5);
+ if(cx0>cx1||cy0>cy1){const px=(x0+x1+x2)/3,py=(y0+y1+y2)/3;if(px<0||py<0)return;const cx=(px*iCW)|0,cy=(py*iCH)|0;if(cx>=C||cy>=R)return;const k=cy*C+cx,z=(VZ[a]+VZ[b]+VZ[c])/3;if(z<GZ[k])return;
+  GZ[k]=z;GI[k]=gR((VL[a]+VL[b]+VL[c])/3+DN[k]);GID[k]=1;const j=k<<2;COL[j]=(VR[a]+VR[b]+VR[c])/3;COL[j+1]=(VG[a]+VG[b]+VG[c])/3;COL[j+2]=(VB[a]+VB[b]+VB[c])/3;COL[j+3]=ALPHA*255;return;}
+ const A=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(A>-1e-9&&A<1e-9)return;const iA=1/A,ax0=max(0,cx0),ax1=min(C-1,cx1),ay0=max(0,cy0),ay1=min(R-1,cy1);
+ for(let cy=ay0;cy<=ay1;cy++){const py=(cy+.5)*CH;let k=cy*C+ax0;
+  for(let cx=ax0;cx<=ax1;cx++,k++){const px=(cx+.5)*CW,w0=((x1-px)*(y2-py)-(x2-px)*(y1-py))*iA,w1=((x2-px)*(y0-py)-(x0-px)*(y2-py))*iA,w2=1-w0-w1;
+   if(w0<-.001||w1<-.001||w2<-.001)continue;const z=w0*VZ[a]+w1*VZ[b]+w2*VZ[c];if(z<GZ[k])continue;
+   GZ[k]=z;GI[k]=gR(w0*VL[a]+w1*VL[b]+w2*VL[c]+DN[k]);GID[k]=1;const j=k<<2;COL[j]=w0*VR[a]+w1*VR[b]+w2*VR[c];COL[j+1]=w0*VG[a]+w1*VG[b]+w2*VG[c];COL[j+2]=w0*VB[a]+w1*VB[b]+w2*VB[c];COL[j+3]=ALPHA*255;}}}
+const LX=-.451,LY=.621,LZ=.641,HXv=-.249,HYv=.343,HZv=.906,RB_=[240,118,168],RH_=[255,232,242];
+function drawRose(ox,oy,S,yaw,o){if(S<2)return;const lv=max(6,min(80,round(o*80))),M=roseMesh(S*iCW>=26?0:1,lv),P=M.P,nx=M.nx,nt=M.nt,nv=nx*nt,cy=cos(yaw),sy=sin(yaw),ct=cos(.8),st=sin(.8);
+ for(let v=0;v<nv;v++){const j=v*7,x=P[j],y=P[j+1]-.42,z=P[j+2],X=x*cy+z*sy,Z1=-x*sy+z*cy,Y=y*ct-Z1*st,Z=y*st+Z1*ct;
+  const a=P[j+3],b=P[j+4],c=P[j+5];let NX=a*cy+c*sy;const NZ1=-a*sy+c*cy;let NY=b*ct-NZ1*st,NZ=b*st+NZ1*ct;if(NZ<0){NX=-NX;NY=-NY;NZ=-NZ;}
+  const x1=P[j+6],dif=max(0,NX*LX+NY*LY+NZ*LZ),spc=p32(NX*HXv+NY*HYv+NZ*HZv)*(.4+.6*x1),ao=.5+.5*x1,base=(.26+.86*dif)*ao,ed=x1*x1*x1*x1*.3*dif;
+  VX[v]=ox+X*S;VY[v]=oy-Y*S;VZ[v]=Z*S;VL[v]=base*.95+spc*.5;VR[v]=RB_[0]*base+RH_[0]*(spc*.85+ed);VG[v]=RB_[1]*base+RH_[1]*(spc*.85+ed);VB[v]=RB_[2]*base+RH_[2]*(spc*.85+ed);}
+ for(let ix=0;ix<nx-1;ix++){const r0=ix*nt,r1=r0+nt;for(let it=0;it<nt-1;it++){const a=r0+it,b=r1+it;tri(a,b,b+1);tri(a,b+1,a+1);}}}
+function cp(k,s){GI[k]=GI[s];GID[k]=GID[s];const j=k<<2,i=s<<2;COL[j]=COL[i];COL[j+1]=COL[i+1];COL[j+2]=COL[i+2];COL[j+3]=COL[i+3];}
+function oc(n,z,thr){const id=GID[n];if(id===1)return z-GZ[n]>thr?0:1;if(id===0)return 0;return GZ[n]>z?1:0;}
+function post(){const thH=CW*2.2,thr=max(4,CW*1.1);let ne=0,ns=0;
+ for(let y=1;y<R-1;y++){let k=y*C+1;for(let x=1;x<C-1;x++,k++){if(GI[k])continue;if(GID[k-1]===1&&GID[k+1]===1&&abs(GZ[k-1]-GZ[k+1])<thH){cp(k,k-1);GZ[k]=(GZ[k-1]+GZ[k+1])/2;}else if(GID[k-C]===1&&GID[k+C]===1&&abs(GZ[k-C]-GZ[k+C])<thH){cp(k,k-C);GZ[k]=(GZ[k-C]+GZ[k+C])/2;}}}
+ for(let y=1;y<R-1;y++){let k=y*C+1;for(let x=1;x<C-1;x++,k++){if(GID[k]!==1)continue;const z=GZ[k],oTL=oc(k-C-1,z,thr),oT=oc(k-C,z,thr),oTR=oc(k-C+1,z,thr),oL=oc(k-1,z,thr),oR=oc(k+1,z,thr),oBL=oc(k+C-1,z,thr),oB=oc(k+C,z,thr),oBR=oc(k+C+1,z,thr);
+  if(oTL&&oT&&oTR&&oL&&oR&&oBL&&oB&&oBR)continue;const gx=(oTR+2*oR+oBR)-(oTL+2*oL+oBL),gy=(oBL+2*oB+oBR)-(oTL+2*oT+oTR);if(!gx&&!gy)continue;
+  let sil=0;for(let q=0;q<4;q++){const nn=q===0?k-1:q===1?k+1:q===2?k-C:k+C;if(GID[nn]===1){if(z-GZ[nn]>thr&&ns<SK.length)SK[ns++]=nn;}else sil=1;}
+  if(sil){EK[ne]=k;EG[ne]=dirG(-gy,gx);EF[ne]=1.1;ne++;}}}
+ for(let i=0;i<ne;i++){const k=EK[i],j=k<<2,f=EF[i];GI[k]=EG[i];COL[j]*=f;COL[j+1]*=f;COL[j+2]*=f;}
+ for(let i=0;i<ns;i++){const j=SK[i]<<2;COL[j]*=.72;COL[j+1]*=.72;COL[j+2]*=.72;}}
+
+/* layout */
+let RS=1,RX=0,RY=0,HS=1,HF=11,HCW=6.6,HCH=14,HT=[],RUNS=[],HX0=0,HY0=0,MOTES=[],TAPS=[];const HSP=document.createElement('canvas'),hsx=HSP.getContext('2d');
+function size(){W=max(1,innerWidth);H=max(1,innerHeight);PORT=W<H;DPR=min(PORT?1.5:2,window.devicePixelRatio||1,max(1,3000/W));U=min(W,H);
+ const cw=PORT?max(3.9,W/98):max(4.4,min(6,W/270));cwd=max(6,round(cw*DPR));chd=round(cwd*1.72);CW=cwd/DPR;CH=chd/DPR;iCW=1/CW;iCH=1/CH;
+ C=Math.ceil(W/CW)+1;R=Math.ceil(H/CH)+1;N=C*R;cv.width=round(W*DPR);cv.height=round(H*DPR);
+ GI=new Uint16Array(N);GZ=new Float32Array(N);GID=new Uint8Array(N);EK=new Int32Array(N);EG=new Uint16Array(N);EF=new Float32Array(N);SK=new Int32Array(N*2);DN=new Float32Array(N);for(let i=0;i<N;i++)DN[i]=(hsh(i,9)-.5)*.07;
+ mc.width=C;mc.height=R;img=mctx.createImageData(C,R);COL=img.data;glc.width=C*cwd;glc.height=R*chd;
+ b1.width=max(2,round(cv.width/6));b1.height=max(2,round(cv.height/6));b2.width=max(2,round(cv.width/16));b2.height=max(2,round(cv.height/16));
+ TW=cwd+4;atlas.width=TW*GLY.length;atlas.height=chd;atx.clearRect(0,0,atlas.width,atlas.height);atx.fillStyle='#fff';atx.textAlign='center';atx.textBaseline='alphabetic';atx.font=`500 ${round(chd*.9)}px "JetBrains Mono",Menlo,monospace`;
+ for(let i=0;i<GLY.length;i++){const x=i*TW+2;atx.save();atx.beginPath();atx.rect(x,0,cwd,chd);atx.clip();atx.fillText(GLY[i],x+cwd/2,round(chd*.79));atx.restore();}
+ RX=W/2;RY=H*.47;RS=PORT?W*.42:min(W*.2,H*.33);
+ HF=PORT?clamp(W/44,8,10):clamp(U/80,10,12.5);HCW=HF*.6;const hch=HF*1.3;HCH=hch;HS=PORT?W*.4:min(W*.3,H*.31);HT=[];RUNS=[];let p=0;const n=Math.ceil(1.2*HS/HCW);
+ for(let y=RY-1.15*HS;y<=RY+1.12*HS;y+=hch){const Y=(RY-y)/HS+.115;let run=null;
+  for(let i=-n;i<n;i++){const x=RX+(i+.5)*HCW,X=(x-RX)/HS,f=X*X+Y*Y-1;if(f*f*f-X*X*Y*Y*Y>0){run=null;continue;}
+   const c=STR[p%STR.length],hl=SHL[p%STR.length];p++;
+   if(!run||run.hl!==hl){run={x:x-HCW/2,y,s:'',hl};RUNS.push(run);}run.s+=c;
+   if(c!==' '){const k=HT.length,d=min(1,hypot((x-RX)/HS,(y-RY)/HS)/1.15);HT.push({x,y,c,hl,d,d1:hsh(k,1)*1.5+d*.5,d2:(1-d)*1+hsh(k,2)*.8,o1:hsh(k,3)-.5,o2:hsh(k,4)-.5});}}}
+ buildSprite();MOTES=[];for(let i=0;i<(PORT?36:64);i++)MOTES.push({x:hsh(i,21)*W,y:hsh(i,22)*H,v:4+hsh(i,23)*10,p:hsh(i,24)*TAU});ROSEP=null;}
+function buildSprite(){HX0=RX-1.28*HS;HY0=RY-1.22*HS;HSP.width=Math.ceil(2.56*HS*DPR);HSP.height=Math.ceil(2.5*HS*DPR);hsx.setTransform(DPR,0,0,DPR,-HX0*DPR,-HY0*DPR);hsx.clearRect(HX0,HY0,2.56*HS,2.5*HS);
+ const g=hsx.createRadialGradient(RX,RY,0,RX,RY,HS*1.25);g.addColorStop(0,'#fff2f7');g.addColorStop(.3,'#ffc8de');g.addColorStop(1,'rgba(226,84,146,.92)');hsx.font=`500 ${HF}px "JetBrains Mono",monospace`;hsx.textAlign='center';hsx.textBaseline='middle';
+ for(const h of HT){hsx.fillStyle=h.hl?'#fffafc':g;hsx.fillText(h.c,h.x,h.y);}}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* scene */
+const LOOP=32;let T=0,last=0,yawU=0,yawV=0,drag=null,ROSEP=null,capLoop=-1;
+function captureRose(t){GI.fill(0);GZ.fill(-1e30);GID.fill(0);drawRose(RX,RY,RS,t*.32+yawU,1);post();ROSEP=[];
+ for(let k=0;k<N;k++){if(!GI[k])continue;const j=k<<2,i=ROSEP.length;ROSEP.push({x:(k%C+.5)*CW,y:(floor(k/C)+.5)*CH,g:GI[k],r:COL[j],gg:COL[j+1],b:COL[j+2],d:hsh(i,5)*1.3,o:(hsh(i,6)-.5)*2.2});}}
+function bez(sx,sy,qx,qy,tx,ty,e,o){const ie=1-e;o.x=ie*ie*sx+2*ie*e*qx+e*e*tx;o.y=ie*ie*sy+2*ie*e*qy+e*e*ty;}
+const BP={x:0,y:0};
+function dust(){const t=T%LOOP;
+ if(t>=12&&t<15.6&&ROSEP){for(let i=0;i<ROSEP.length;i++){const p=ROSEP[i],e=eIO((t-12-p.d)/1.9);if(e>=1)continue;const dx=p.x-RX,dy=p.y-RY,ca=cos(p.o),sa=sin(p.o);
+   bez(p.x,p.y,RX+(dx*ca-dy*sa)*1.15,RY+(dx*sa+dy*ca)*1.15,RX,RY,e,BP);ALPHA=1-ss(.82,1,e);
+   if(e<=0){plot(p.x,p.y,0,p.g,p.r,p.gg,p.b,3);continue;}plot(BP.x,BP.y,0,DUST[(i+floor(t*12))&3],lerp(p.r,255,e),lerp(p.gg,198,e),lerp(p.b,110,e),3);}ALPHA=1;}
+ if(t>=16.3&&t<19.9){for(let i=0;i<HT.length;i++){const h=HT[i],e=eIO((t-16.3-h.d1)/1.5);if(e<=0||e>=1)continue;const dx=h.x-RX,dy=h.y-RY;bez(RX,RY,RX+dx*.5-dy*h.o1*1.2,RY+dy*.5+dx*h.o1*1.2,h.x,h.y,e,BP);plot(BP.x,BP.y,0,DUST[(i+floor(t*12))&3],255,lerp(200,170,e),lerp(110,205,e),3);}}
+ if(t>=27&&t<30.8){for(let i=0;i<HT.length;i++){const h=HT[i],e=eIO((t-27-h.d2)/1.7);if(e<=0||e>=1)continue;const dx=h.x-RX,dy=h.y-RY;bez(h.x,h.y,RX+dx*.55-dy*h.o2*1.2,RY+dy*.55+dx*h.o2*1.2,RX,RY,e,BP);ALPHA=1-ss(.85,1,e);plot(BP.x,BP.y,0,DUST[(i+floor(t*12))&3],255,lerp(175,198,e),lerp(205,110,e),3);}ALPHA=1;}}
+function dotI(){const t=T%LOOP;return max((T<LOOP?ss(0,.7,T):1)*(1-ss(1.5,2.6,t)),ss(14.4,15.4,t)*(1-ss(16.3,17,t)),ss(29.8,30.8,t));}
+function beat(t){const p=t%1.25;return exp(-pow((p-.1)/.06,2))+.6*exp(-pow((p-.36)/.07,2));}
+function drawHeartText(c){const t=T%LOOP;if(t<16.3||t>=30.6)return;c.setTransform(1,0,0,1,0,0);const hold=t>=19.9&&t<27,d=DPR,hw=HCW*d,hh=HCH*d;
+ if(hold)c.drawImage(HSP,HX0*d,HY0*d);
+ else for(let i=0;i<HT.length;i++){const h=HT[i];let a;if(t<19.9)a=cl(((t-16.3-h.d1)/1.5-1)/.18);else a=1-cl((t-27-h.d2)/1.7/.12);if(a<=0)continue;
+  c.globalAlpha=a;const sx=(h.x-HCW/2-HX0)*d,sy=(h.y-HCH/2-HY0)*d;c.drawImage(HSP,sx,sy,hw,hh,(h.x-HCW/2)*d,(h.y-HCH/2)*d,hw,hh);}
+ c.globalAlpha=1;const pb=beat(t)*(t<19.9?ss(18.5,19.9,t):t>=27?1-ss(27,28,t):1);
+ c.globalCompositeOperation='source-atop';
+ if(pb>.01){const g=c.createRadialGradient(RX*d,RY*d,0,RX*d,RY*d,HS*1.3*d);g.addColorStop(0,`rgba(255,255,255,${.42*pb})`);g.addColorStop(.55,`rgba(255,230,240,${.2*pb})`);g.addColorStop(1,'rgba(255,220,235,0)');c.fillStyle=g;c.fillRect(HX0*d,HY0*d,HSP.width,HSP.height);}
+ if(hold){const u=((t-19.9)%3.6)/1.6;if(u<1){const x=(HX0+u*3.4*HS-.6*HS)*d,g=c.createLinearGradient(x-HS*.35*d,0,x+HS*.35*d,HS*.25*d);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(HX0*d,HY0*d,HSP.width,HSP.height);}}
+ c.globalCompositeOperation='source-over';}
+function details(dt){const t=T%LOOP;
+ for(const m of MOTES){m.y-=m.v*dt;if(m.y<-4){m.y=H+4;m.x=hsh((T*100)|0,7)*W;}const tw=.35+.65*abs(sin(T*.7+m.p));ALPHA=.5*tw;plot(m.x+sin(T*.3+m.p)*6,m.y,-9e3,MD,150,130,140,3);}
+ if(t>6&&t<12){for(let k=0;k<5;k++){const a=t-(6.2+k*1.15);if(a<0||a>3.6)continue;const an=hsh(k,(T/LOOP)|0)*TAU,x=RX+cos(an)*RS*.75+sin(a*2.2+k)*RS*.12,y=RY+sin(an)*RS*.25+a*a*RS*.09;ALPHA=1-ss(2.4,3.6,a);plot(x,y,5e3,[AT,G('('),G('-'),G(')')][floor(a*4+k)&3],245,140,180,3);}}
+ for(let i=TAPS.length-1;i>=0;i--){const p=TAPS[i],a=T-p.t;if(a>1.4){TAPS.splice(i,1);continue;}const e=eOut(a/1.4);ALPHA=1-e;for(let k=0;k<18;k++){const an=k/18*TAU+p.t;plot(p.x+cos(an)*U*.07*e,p.y+sin(an)*U*.07*e*.85,6e3,DUST[k&3],255,205,130,3);}}
+ ALPHA=1;}
+function frame(now){let dt=(now-last)/1000;last=now;if(!(dt>0))dt=.016;if(dt>.05)dt=.05;T+=dt;if(!drag){yawU+=yawV;yawV*=pow(.03,dt);}
+ const t=T%LOOP,li=floor(T/LOOP);if(T>1.2)cap.style.opacity=1;
+ if(t>=12&&t<15.6&&capLoop!==li){captureRose(12);capLoop=li;}
+ GI.fill(0);GZ.fill(-1e30);GID.fill(0);ALPHA=1;
+ if(t>.8&&t<12){const g=eOut((t-.8)/2.4);drawRose(RX,RY,RS*(.06+.94*g),t*.32+yawU,.06+.94*eIO((t-1.6)/5.6));}
+ details(dt);dust();const di=dotI();if(di>0){const b=di*(.8+.2*sin(T*6));plot(RX,RY,9,AT,255*b,226*b,170*b,3);for(let k=0;k<6;k++){const a=k/6*TAU+T;ALPHA=di*.6;plot(RX+cos(a)*CW*1.6,RY+sin(a)*CH*.9,8,MD,255,200,140,3);}ALPHA=1;}
+ post();
+ gctx.setTransform(1,0,0,1,0,0);gctx.globalCompositeOperation='source-over';gctx.clearRect(0,0,glc.width,glc.height);
+ for(let y=0,k=0;y<R;y++){const yy=y*chd;for(let x=0;x<C;x++,k++){const g=GI[k];if(g)gctx.drawImage(atlas,(g-1)*TW+2,0,cwd,chd,x*cwd,yy,cwd,chd);}}
+ mctx.putImageData(img,0,0);gctx.globalCompositeOperation='source-in';gctx.imageSmoothingEnabled=false;gctx.drawImage(mc,0,0,C,R,0,0,C*cwd,R*chd);gctx.imageSmoothingEnabled=true;gctx.globalCompositeOperation='source-over';
+ gctx.setTransform(DPR,0,0,DPR,0,0);drawHeartText(gctx);
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(glc,0,0);
+ b1x.clearRect(0,0,b1.width,b1.height);b1x.drawImage(glc,0,0,cv.width,cv.height,0,0,b1.width,b1.height);b2x.clearRect(0,0,b2.width,b2.height);b2x.drawImage(b1,0,0,b2.width,b2.height);
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5;ctx.drawImage(b1,0,0,cv.width,cv.height);ctx.globalAlpha=.42;ctx.drawImage(b2,0,0,cv.width,cv.height);ctx.globalAlpha=1;
+ if(di>0){const r=U*.06*di,gg=ctx.createRadialGradient(RX*DPR,RY*DPR,0,RX*DPR,RY*DPR,r*DPR);gg.addColorStop(0,`rgba(255,214,160,${.5*di})`);gg.addColorStop(1,'rgba(255,170,120,0)');ctx.fillStyle=gg;ctx.fillRect((RX-r)*DPR,(RY-r)*DPR,2*r*DPR,2*r*DPR);}
+ ctx.globalCompositeOperation='source-over';requestAnimationFrame(frame);}
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,sx:e.clientX,sy:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;yawU+=dx*.008;yawV=dx*.008;});
+addEventListener('pointerup',e=>{if(drag&&hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8){TAPS.push({x:e.clientX,y:e.clientY,t:T});if(TAPS.length>8)TAPS.shift();}drag=null;});addEventListener('pointercancel',()=>{drag=null;});
+let rT=0;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(size,150);});
+size();if(document.fonts&&document.fonts.load)document.fonts.load('500 12px "JetBrains Mono"').then(size).catch(()=>{});
+
+requestAnimationFrame(t=>{last=t;frame(t);});
+}
+</script>
+</body>
+</html>
