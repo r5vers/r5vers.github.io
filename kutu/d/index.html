@@ -117,7 +117,7 @@ html.kt-tam{position:relative!important;inset:auto!important;min-height:0!import
       } });
     }
     /* play() before the sound has arrived: called at once so the touch still counts on iPhone, and again when it is there */
-    HTMLMediaElement.prototype.play = function () { const s = bekler.get(this); if (!s) return oynat.call(this); const p = oynat.call(this); if (p) p.catch(() => {}); return s.then((c) => { if (!c) throw new DOMException('paused', 'AbortError'); return oynat.call(this); }); };
+    HTMLMediaElement.prototype.play = function () { const s = bekler.get(this); if (!s) return oynat.call(this); let h; const p = oynat.call(this); if (p) p.catch((e) => { h = e; }); return s.then((c) => { if (!c) throw h || new DOMException('paused', 'AbortError'); return oynat.call(this); }); };
     const Ses = self.Audio; self.Audio = function (y) { const a = new Ses(); if (y !== undefined) a.src = y; return a; }; self.Audio.prototype = Ses.prototype;
   }
 
