@@ -17,10 +17,11 @@
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="dik.png">
 <link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="yan.png">
 <style>
-:root{--alt:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;background:#1a1512;color:#f3ead6;font:500 16px/1.4 system-ui,sans-serif;overflow:hidden}
-/* iOS opens a home screen page one status bar short; a root as tall as the screen makes it grow */
-@media (display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh!important}}
+/* iOS opens a home screen page one status bar short and lets it grow only when the root itself is as tall as the screen,
+   so there the root is put back in normal flow whatever the page's own style says */
+@media (display-mode:standalone),(display-mode:fullscreen){html{position:relative!important;inset:auto!important;min-height:0!important;height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))!important}body{position:relative!important;inset:auto!important;height:100%!important}}
+html.kt-tam{position:relative!important;inset:auto!important;min-height:0!important;height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))!important}html.kt-tam body{position:relative!important;inset:auto!important;height:100%!important}
 #kt-ray{position:fixed;left:20px;bottom:20px;width:calc(100% - 40px);max-width:420px;height:4px;background:#fff3}
 #kt-dolu{height:100%;width:0;background:#f3ead6}
 #kt-form{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;max-width:420px;margin:auto;box-sizing:border-box}
@@ -40,6 +41,7 @@ html,body{height:100%;margin:0;background:#1a1512;color:#f3ead6;font:500 16px/1.
 <script>
 (() => {
   'use strict';
+  if (navigator.standalone) document.documentElement.classList.add('kt-tam');
   const $ = (i) => document.getElementById(i), YER = 'mykutu.a', td = new TextDecoder(), te = new TextEncoder();
   const bul = (s) => (String(s || '').trim().match(/(?:^|#)([A-Za-z0-9_-]{43})$/) || [])[1] || '';
   const sakla = (k) => { try { localStorage.setItem(YER, k); } catch { /* storage may be off */ } }, sakli = () => { try { return bul(localStorage.getItem(YER)); } catch { return ''; } };
