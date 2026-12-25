@@ -54,8 +54,15 @@ html.kt-tam{position:relative!important;inset:auto!important;min-height:0!import
   });
   const degisti = () => location.reload(); addEventListener('hashchange', degisti);
 
+  /* in a browser tab the site's main worker would answer for this folder too and keep a second copy of every part in its own cache.
+     An empty worker of our own takes the folder over first. A home screen app has no such worker, so nothing happens there */
+  const yalniz = async () => {
+    const s = navigator.serviceWorker, c = s && s.controller; if (!c || c.scriptURL === new URL('bos.js', document.baseURI).href) return;
+    try { const d = new Promise((r) => { s.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); }); await s.register('bos.js'); await d; } catch { /* go on as before */ }
+  };
+
   async function ac(k) {
-    $('kt-form').hidden = true; $('kt-ray').hidden = false;
+    $('kt-form').hidden = true; $('kt-ray').hidden = false; await yalniz();
     let liste, K, ham;
     try { K = await crypto.subtle.importKey('raw', Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/') + '='), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']); } catch { sor('Bu tarayıcı açamıyor.', false); return; }
     /* the list is always asked from the network; the parts it names never change, so a kept copy of those is right */
@@ -112,7 +119,7 @@ html.kt-tam{position:relative!important;inset:auto!important;min-height:0!import
       Object.defineProperty(T.prototype, 'src', { ...t, set(v) {
         const y = ad(v), koy = (u) => { t.set.call(this, u); if (eski.has(this)) { URL.revokeObjectURL(eski.get(this)); eski.delete(this); } };
         if (!y || D.has(y)) { bekler.delete(this); koy(y ? url(y) : v); return; }
-        const s = G.get(y)().then((b) => { if (bekler.get(this) !== s) return false; bekler.delete(this); const c = this.paused === false, u = yap(y, b); koy(u); eski.set(this, u); return c; }, (e) => { if (bekler.get(this) === s) { bekler.delete(this); this.dispatchEvent(new Event('error')); } throw e; });
+        const s = G.get(y)().then((b) => { if (bekler.get(this) !== s) return false; bekler.delete(this); const c = this.paused === false, u = yap(y, b); koy(u); if (T === HTMLScriptElement) this.addEventListener('load', () => URL.revokeObjectURL(u), { once: true }); else eski.set(this, u); return c; }, (e) => { if (bekler.get(this) === s) { bekler.delete(this); this.dispatchEvent(new Event('error')); } throw e; });
         bekler.set(this, s); s.catch(() => {});
       } });
     }
